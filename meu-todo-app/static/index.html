@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador de Tarefas</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #4f46e5;
+            color: white;
+            padding: 16px 28px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 20px;
+            max-width: 1100px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            margin-bottom: 16px;
+        }
+
+        .card h2 {
+            font-size: 0.88rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 14px;
+        }
+
+        /* inputs */
+        input, select, textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            font-family: inherit;
+            color: #1e293b;
+            background: #f8fafc;
+            margin-bottom: 8px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #4f46e5;
+            background: white;
+        }
+
+        textarea { resize: vertical; min-height: 60px; margin-bottom: 8px; }
+
+        label {
+            display: block;
+            font-size: 0.78rem;
+            color: #94a3b8;
+            margin-bottom: 3px;
+        }
+
+        /* botões */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+
+        .btn:hover { opacity: 0.85; }
+
+        .btn-primary { background: #4f46e5; color: white; }
+        .btn-sm { padding: 4px 10px; font-size: 0.78rem; }
+        .btn-ghost { background: #f1f5f9; color: #475569; }
+        .btn-danger { background: #fee2e2; color: #dc2626; }
+
+        /* categorias */
+        .presets { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+
+        .preset-btn {
+            padding: 3px 10px;
+            border: 1px solid #c7d2fe;
+            border-radius: 20px;
+            background: #eef2ff;
+            color: #4338ca;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .preset-btn:hover { background: #e0e7ff; }
+
+        .input-row { display: flex; gap: 6px; }
+        .input-row input { margin-bottom: 0; }
+
+        .cat-lista { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+
+        .cat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+            color: #334155;
+        }
+
+        /* formulário de tarefa */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .form-grid .full { grid-column: 1 / -1; }
+        .form-grid input, .form-grid select, .form-grid textarea { margin-bottom: 0; }
+
+        .form-footer { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+        /* filtros */
+        .filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+        .filtros select { width: auto; margin: 0; }
+
+        .filtro-status { display: flex; gap: 4px; }
+
+        .filtro-btn {
+            padding: 5px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 20px;
+            background: white;
+            color: #64748b;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .filtro-btn.ativo { background: #4f46e5; color: white; border-color: #4f46e5; }
+
+        .sep { width: 1px; height: 22px; background: #e2e8f0; }
+
+        /* lista de tarefas */
+        .tarefa-card {
+            background: white;
+            border-radius: 10px;
+            padding: 14px 16px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+            border-left: 4px solid #cbd5e1;
+            margin-bottom: 10px;
+        }
+
+        .tarefa-card.pendente  { border-left-color: #f59e0b; }
+        .tarefa-card.concluida { border-left-color: #22c55e; opacity: 0.68; }
+
+        .tarefa-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .tarefa-titulo {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .tarefa-card.concluida .tarefa-titulo {
+            text-decoration: line-through;
+            color: #94a3b8;
+        }
+
+        .tarefa-acoes { display: flex; gap: 5px; flex-shrink: 0; }
+
+        .tarefa-desc {
+            font-size: 0.83rem;
+            color: #64748b;
+            margin-top: 5px;
+        }
+
+        .tarefa-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+
+        .badge {
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .badge-cat      { background: #eef2ff; color: #4338ca; }
+        .badge-alta     { background: #fee2e2; color: #dc2626; }
+        .badge-media    { background: #fef3c7; color: #b45309; }
+        .badge-baixa    { background: #dcfce7; color: #16a34a; }
+        .badge-pendente { background: #fef3c7; color: #92400e; }
+        .badge-concluida{ background: #dcfce7; color: #15803d; }
+        .badge-data     { background: #f0f9ff; color: #0369a1; }
+
+        .vazio {
+            text-align: center;
+            padding: 40px 20px;
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .aviso {
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.83rem;
+            font-weight: 600;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .aviso.ok   { background: #dcfce7; color: #15803d; display: block; }
+        .aviso.erro { background: #fee2e2; color: #dc2626; display: block; }
+
+        @media (max-width: 720px) {
+            .container { grid-template-columns: 1fr; }
+            .form-grid { grid-template-columns: 1fr; }
+            .form-grid .full { grid-column: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<header>Gerenciador de Tarefas</header>
+
+<div class="container">
+
+    <!-- Sidebar: Categorias -->
+    <aside>
+        <div class="card">
+            <h2>Categorias</h2>
+
+            <div class="presets">
+                <button class="preset-btn" onclick="criarCategoria('Escola')">Escola</button>
+                <button class="preset-btn" onclick="criarCategoria('Trabalho')">Trabalho</button>
+                <button class="preset-btn" onclick="criarCategoria('Rotinas')">Rotinas</button>
+                <button class="preset-btn" onclick="criarCategoria('Pessoal')">Pessoal</button>
+            </div>
+
+            <div class="input-row">
+                <input type="text" id="nova-cat" placeholder="Nova categoria...">
+                <button class="btn btn-primary" onclick="criarCategoria()">+</button>
+            </div>
+
+            <div id="aviso-cat" class="aviso"></div>
+            <div id="lista-categorias" class="cat-lista"></div>
+        </div>
+    </aside>
+
+    <!-- Main: Tarefas -->
+    <main>
+
+        <!-- Formulário -->
+        <div class="card">
+            <h2>Nova Tarefa</h2>
+            <div class="form-grid">
+                <div class="full">
+                    <input type="text" id="titulo" placeholder="Titulo *">
+                </div>
+                <div class="full">
+                    <textarea id="descricao" placeholder="Descricao (opcional)"></textarea>
+                </div>
+                <div>
+                    <select id="prioridade">
+                        <option value="baixa">Prioridade: Baixa</option>
+                        <option value="media" selected>Prioridade: Media</option>
+                        <option value="alta">Prioridade: Alta</option>
+                    </select>
+                </div>
+                <div>
+                    <select id="categoria"></select>
+                </div>
+                <div class="full">
+                    <label>Data e hora de vencimento</label>
+                    <input type="datetime-local" id="data">
+                </div>
+            </div>
+            <div class="form-footer">
+                <button class="btn btn-primary" onclick="criarTarefa()">Criar Tarefa</button>
+            </div>
+            <div id="aviso-tarefa" class="aviso"></div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="card" style="padding: 12px 18px;">
+            <div class="filtros">
+                <div class="filtro-status">
+                    <button class="filtro-btn ativo" id="f-todas"    onclick="setStatus('todas')">Todas</button>
+                    <button class="filtro-btn"        id="f-pendente" onclick="setStatus('pendente')">Pendentes</button>
+                    <button class="filtro-btn"        id="f-concluida" onclick="setStatus('concluida')">Concluidas</button>
+                </div>
+                <div class="sep"></div>
+                <select id="filtro-cat" onchange="renderTarefas()" style="width:auto;margin:0;padding:5px 10px;font-size:0.8rem;">
+                    <option value="">Todas as categorias</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Lista -->
+        <div id="lista-tarefas"></div>
+
+    </main>
+</div>
+
+<script>
+const API_TAREFAS    = "http://127.0.0.1:5000/api/tarefas/";
+const API_CATEGORIAS = "http://127.0.0.1:5000/api/categorias/";
+
+let todasTarefas = [];
+let filtroStatus = "todas";
+
+// ── Categorias ────────────────────────────────────────────────────────────────
+
+async function carregarCategorias() {
+    const res  = await fetch(API_CATEGORIAS);
+    const cats = await res.json();
+
+    const lista      = document.getElementById("lista-categorias");
+    const select     = document.getElementById("categoria");
+    const filtroCat  = document.getElementById("filtro-cat");
+    const catAtual   = select.value;
+
+    lista.innerHTML     = "";
+    select.innerHTML    = '<option value="">Sem categoria</option>';
+    filtroCat.innerHTML = '<option value="">Todas as categorias</option>';
+
+    cats.forEach(c => {
+        // sidebar
+        const div = document.createElement("div");
+        div.className = "cat-item";
+        div.innerHTML = `
+            <span>${c.nome}</span>
+            <button class="btn btn-sm btn-danger" onclick="deletarCategoria(${c.id})">Remover</button>
+        `;
+        lista.appendChild(div);
+
+        // select do formulario
+        const opt = new Option(c.nome, c.id);
+        if (String(c.id) === catAtual) opt.selected = true;
+        select.appendChild(opt);
+
+        // select do filtro
+        filtroCat.appendChild(new Option(c.nome, c.id));
+    });
+}
+
+async function criarCategoria(nomeParam) {
+    const nome = nomeParam ?? document.getElementById("nova-cat").value.trim();
+    if (!nome) return aviso("aviso-cat", "Digite um nome.", "erro");
+
+    const res = await fetch(API_CATEGORIAS, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nome })
+    });
+
+    if (res.status === 409) return aviso("aviso-cat", "Categoria ja existe.", "erro");
+    if (!res.ok)            return aviso("aviso-cat", "Erro ao criar.", "erro");
+
+    document.getElementById("nova-cat").value = "";
+    aviso("aviso-cat", `"${nome}" criada.`, "ok");
+    carregarCategorias();
+}
+
+async function deletarCategoria(id) {
+    await fetch(API_CATEGORIAS + id, { method: "DELETE" });
+    carregarCategorias();
+    carregarTarefas();
+}
+
+// ── Tarefas ───────────────────────────────────────────────────────────────────
+
+async function carregarTarefas() {
+    const res    = await fetch(API_TAREFAS);
+    todasTarefas = await res.json();
+    renderTarefas();
+}
+
+function renderTarefas() {
+    const catFiltro = document.getElementById("filtro-cat").value;
+    const lista     = document.getElementById("lista-tarefas");
+
+    let filtradas = todasTarefas;
+    if (filtroStatus !== "todas") filtradas = filtradas.filter(t => t.status === filtroStatus);
+    if (catFiltro)                filtradas = filtradas.filter(t => String(t.categoria_id) === catFiltro);
+
+    lista.innerHTML = "";
+
+    if (!filtradas.length) {
+        lista.innerHTML = '<div class="vazio">Nenhuma tarefa encontrada.</div>';
+        return;
+    }
+
+    filtradas.forEach(t => {
+        const card = document.createElement("div");
+        card.className = `tarefa-card ${t.status}`;
+
+        const prioLabel  = { alta: "Alta", media: "Media", baixa: "Baixa" }[t.prioridade] ?? t.prioridade;
+        const statusLabel = t.status === "concluida" ? "Concluida" : "Pendente";
+        const dataLabel   = t.data_vencimento ? formatarData(t.data_vencimento) : null;
+
+        card.innerHTML = `
+            <div class="tarefa-header">
+                <span class="tarefa-titulo">${t.titulo}</span>
+                <div class="tarefa-acoes">
+                    ${t.status !== "concluida"
+                        ? `<button class="btn btn-sm btn-primary" onclick="concluirTarefa(${t.id})">Concluir</button>`
+                        : ""}
+                    <button class="btn btn-sm btn-danger" onclick="deletarTarefa(${t.id})">Excluir</button>
+                </div>
+            </div>
+            ${t.descricao ? `<p class="tarefa-desc">${t.descricao}</p>` : ""}
+            <div class="tarefa-meta">
+                ${t.categoria  ? `<span class="badge badge-cat">${t.categoria}</span>` : ""}
+                <span class="badge badge-${t.prioridade}">${prioLabel}</span>
+                <span class="badge badge-${t.status}">${statusLabel}</span>
+                ${dataLabel ? `<span class="badge badge-data">${dataLabel}</span>` : ""}
+            </div>
+        `;
+
+        lista.appendChild(card);
+    });
+}
+
+async function criarTarefa() {
+    const titulo = document.getElementById("titulo").value.trim();
+    if (!titulo) return aviso("aviso-tarefa", "O titulo e obrigatorio.", "erro");
+
+    const catId = document.getElementById("categoria").value;
+    const data  = document.getElementById("data").value;
+
+    const body = {
+        titulo,
+        descricao:       document.getElementById("descricao").value.trim() || null,
+        prioridade:      document.getElementById("prioridade").value,
+        categoria_id:    catId ? parseInt(catId) : null,
+        status:          "pendente",
+        data_vencimento: data || null,
+    };
+
+    const res = await fetch(API_TAREFAS, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+    });
+
+    if (!res.ok) {
+        const err = await res.json();
+        return aviso("aviso-tarefa", err.erro ?? "Erro ao criar tarefa.", "erro");
+    }
+
+    document.getElementById("titulo").value    = "";
+    document.getElementById("descricao").value = "";
+    document.getElementById("data").value      = "";
+    aviso("aviso-tarefa", "Tarefa criada.", "ok");
+    carregarTarefas();
+}
+
+async function concluirTarefa(id) {
+    await fetch(API_TAREFAS + id, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "concluida" })
+    });
+    carregarTarefas();
+}
+
+async function deletarTarefa(id) {
+    await fetch(API_TAREFAS + id, { method: "DELETE" });
+    carregarTarefas();
+}
+
+// ── Filtros ───────────────────────────────────────────────────────────────────
+
+function setStatus(status) {
+    filtroStatus = status;
+    document.querySelectorAll(".filtro-btn").forEach(b => b.classList.remove("ativo"));
+    document.getElementById(`f-${status}`).classList.add("ativo");
+    renderTarefas();
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function formatarData(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function aviso(id, texto, tipo) {
+    const el = document.getElementById(id);
+    el.textContent = texto;
+    el.className   = `aviso ${tipo}`;
+    setTimeout(() => { el.className = "aviso"; }, 3000);
+}
+
+document.getElementById("titulo").addEventListener("keydown", e => {
+    if (e.key === "Enter") criarTarefa();
+});
+
+document.getElementById("nova-cat").addEventListener("keydown", e => {
+    if (e.key === "Enter") criarCategoria();
+});
+
+window.onload = async () => {
+    await carregarCategorias();
+    carregarTarefas();
+};
+</script>
+
+</body>
+</html>
