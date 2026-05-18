@@ -295,7 +295,9 @@
                     </select>
                 </div>
                 <div>
-                    <select id="categoria"></select>
+                    <select id="categoria">
+                        <option value="">Sem categoria</option>
+                    </select>
                 </div>
                 <div class="full">
                     <label>Data e hora de vencimento</label>
@@ -339,68 +341,82 @@ let filtroStatus = "todas";
 // ── Categorias ────────────────────────────────────────────────────────────────
 
 async function carregarCategorias() {
-    const res  = await fetch(API_CATEGORIAS);
-    const cats = await res.json();
+    try {
+        const res  = await fetch(API_CATEGORIAS);
+        const cats = await res.json();
 
-    const lista      = document.getElementById("lista-categorias");
-    const select     = document.getElementById("categoria");
-    const filtroCat  = document.getElementById("filtro-cat");
-    const catAtual   = select.value;
+        const lista     = document.getElementById("lista-categorias");
+        const select    = document.getElementById("categoria");
+        const filtroCat = document.getElementById("filtro-cat");
+        const catAtual  = select.value;
 
-    lista.innerHTML     = "";
-    select.innerHTML    = '<option value="">Sem categoria</option>';
-    filtroCat.innerHTML = '<option value="">Todas as categorias</option>';
+        lista.innerHTML     = "";
+        select.innerHTML    = '<option value="">Sem categoria</option>';
+        filtroCat.innerHTML = '<option value="">Todas as categorias</option>';
 
-    cats.forEach(c => {
-        // sidebar
-        const div = document.createElement("div");
-        div.className = "cat-item";
-        div.innerHTML = `
-            <span>${c.nome}</span>
-            <button class="btn btn-sm btn-danger" onclick="deletarCategoria(${c.id})">Remover</button>
-        `;
-        lista.appendChild(div);
+        cats.forEach(c => {
+            const div = document.createElement("div");
+            div.className = "cat-item";
+            div.innerHTML = `
+                <span>${c.nome}</span>
+                <button class="btn btn-sm btn-danger" onclick="deletarCategoria(${c.id})">Remover</button>
+            `;
+            lista.appendChild(div);
 
-        // select do formulario
-        const opt = new Option(c.nome, c.id);
-        if (String(c.id) === catAtual) opt.selected = true;
-        select.appendChild(opt);
+            const opt = new Option(c.nome, c.id);
+            if (String(c.id) === catAtual) opt.selected = true;
+            select.appendChild(opt);
 
-        // select do filtro
-        filtroCat.appendChild(new Option(c.nome, c.id));
-    });
+            filtroCat.appendChild(new Option(c.nome, c.id));
+        });
+    } catch (e) {
+        console.error("Erro ao carregar categorias:", e);
+    }
 }
 
 async function criarCategoria(nomeParam) {
     const nome = nomeParam ?? document.getElementById("nova-cat").value.trim();
     if (!nome) return aviso("aviso-cat", "Digite um nome.", "erro");
 
-    const res = await fetch(API_CATEGORIAS, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nome })
-    });
+    try {
+        const res = await fetch(API_CATEGORIAS, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nome })
+        });
 
-    if (res.status === 409) return aviso("aviso-cat", "Categoria ja existe.", "erro");
-    if (!res.ok)            return aviso("aviso-cat", "Erro ao criar.", "erro");
+        if (res.status === 409) return aviso("aviso-cat", "Categoria ja existe.", "erro");
+        if (!res.ok)            return aviso("aviso-cat", "Erro ao criar.", "erro");
 
-    document.getElementById("nova-cat").value = "";
-    aviso("aviso-cat", `"${nome}" criada.`, "ok");
-    carregarCategorias();
+        document.getElementById("nova-cat").value = "";
+        aviso("aviso-cat", `"${nome}" criada.`, "ok");
+        carregarCategorias();
+    } catch (e) {
+        aviso("aviso-cat", "Nao foi possivel conectar ao servidor.", "erro");
+    }
 }
 
 async function deletarCategoria(id) {
-    await fetch(API_CATEGORIAS + id, { method: "DELETE" });
-    carregarCategorias();
-    carregarTarefas();
+    try {
+        await fetch(API_CATEGORIAS + id, { method: "DELETE" });
+        carregarCategorias();
+        carregarTarefas();
+    } catch (e) {
+        console.error("Erro ao deletar categoria:", e);
+    }
 }
 
 // ── Tarefas ───────────────────────────────────────────────────────────────────
 
 async function carregarTarefas() {
-    const res    = await fetch(API_TAREFAS);
-    todasTarefas = await res.json();
-    renderTarefas();
+    try {
+        const res    = await fetch(API_TAREFAS);
+        todasTarefas = await res.json();
+        renderTarefas();
+    } catch (e) {
+        document.getElementById("lista-tarefas").innerHTML =
+            '<div class="vazio" style="color:#dc2626;">Erro: servidor nao encontrado. Execute <strong>python app.py</strong> e recarregue a pagina.</div>';
+    }
 }
 
 function renderTarefas() {
@@ -465,36 +481,48 @@ async function criarTarefa() {
         data_vencimento: data || null,
     };
 
-    const res = await fetch(API_TAREFAS, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-    });
+    try {
+        const res = await fetch(API_TAREFAS, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
 
-    if (!res.ok) {
-        const err = await res.json();
-        return aviso("aviso-tarefa", err.erro ?? "Erro ao criar tarefa.", "erro");
+        if (!res.ok) {
+            const err = await res.json();
+            return aviso("aviso-tarefa", err.erro ?? "Erro ao criar tarefa.", "erro");
+        }
+
+        document.getElementById("titulo").value    = "";
+        document.getElementById("descricao").value = "";
+        document.getElementById("data").value      = "";
+        aviso("aviso-tarefa", "Tarefa criada.", "ok");
+        carregarTarefas();
+    } catch (e) {
+        aviso("aviso-tarefa", "Nao foi possivel conectar ao servidor.", "erro");
     }
-
-    document.getElementById("titulo").value    = "";
-    document.getElementById("descricao").value = "";
-    document.getElementById("data").value      = "";
-    aviso("aviso-tarefa", "Tarefa criada.", "ok");
-    carregarTarefas();
 }
 
 async function concluirTarefa(id) {
-    await fetch(API_TAREFAS + id, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "concluida" })
-    });
-    carregarTarefas();
+    try {
+        await fetch(API_TAREFAS + id, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "concluida" })
+        });
+        carregarTarefas();
+    } catch (e) {
+        console.error("Erro ao concluir tarefa:", e);
+    }
 }
 
 async function deletarTarefa(id) {
-    await fetch(API_TAREFAS + id, { method: "DELETE" });
-    carregarTarefas();
+    try {
+        await fetch(API_TAREFAS + id, { method: "DELETE" });
+        carregarTarefas();
+    } catch (e) {
+        console.error("Erro ao deletar tarefa:", e);
+    }
 }
 
 // ── Filtros ───────────────────────────────────────────────────────────────────

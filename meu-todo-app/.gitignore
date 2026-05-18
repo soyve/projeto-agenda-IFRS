@@ -1,0 +1,20 @@
+# Ambiente virtual
+.venv/
+venv/
+env/
+
+# Banco de dados (gerado automaticamente ao rodar o app)
+instance/
+
+# Cache do Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Configurações de editores
+.vscode/
+.idea/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
