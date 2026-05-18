@@ -83,9 +83,12 @@ def atualizar_tarefa(id):
     if "prioridade" in dados:
         tarefa.prioridade = dados["prioridade"]
     if "data_vencimento" in dados:
-        tarefa.data_vencimento = datetime.strptime(
-            dados["data_vencimento"], "%Y-%m-%dT%H:%M"
-        )
+        if dados["data_vencimento"]:
+            tarefa.data_vencimento = datetime.strptime(
+                dados["data_vencimento"], "%Y-%m-%dT%H:%M"
+            )
+        else:
+            tarefa.data_vencimento = None
 
     if "categoria_id" in dados:
         categoria_id = dados["categoria_id"]
